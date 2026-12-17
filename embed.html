@@ -1,0 +1,169 @@
+<!-- Paste this entire file into one Webflow Code Embed. -->
+<section id="flint-menu" class="flint-menu" aria-label="Shop">
+  <style>
+    .flint-menu { --ink: #48271e; --accent: #8a331d; --paper: #fffaf0; font: 16px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--paper); overflow-wrap: anywhere; }
+    .flint-menu * { box-sizing: border-box; }
+    .flint-menu .fm-content { container-type: inline-size; }
+    .flint-menu dialog { width: min(25rem, 90vw); border: 0; padding: 24px; color: inherit; border-radius: 10px; }
+    .flint-menu dialog::backdrop { background: #48271e99; }
+    .flint-menu dialog button { margin-top: 20px; text-decoration: underline; }
+    .flint-menu .fm-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; padding: 24px 0; border-block: 2px solid; }
+    .flint-menu .fm-banner > div { flex: 1 1 200px; min-width: 0; }
+    .flint-menu svg { width: 102px; height: auto; color: var(--accent); }
+    .flint-menu small { text-transform: uppercase; font-size: 12px; font-weight: 600; letter-spacing: 2px; color: var(--accent); }
+    .flint-menu h2 { margin: 4px 0 0; font: 500 clamp(34px, 5vw, 58px)/1.05 Georgia, serif; letter-spacing: -.04em; color: inherit; }
+    .flint-menu :is(a, button) { font: inherit; color: inherit; border: none; background: none; padding: 0; cursor: pointer; text-decoration: none; text-align: left; }
+    .flint-menu .fm-banner :is(a, button), .flint-menu [role=alert] button { display: inline-block; padding: 13px 24px; background: var(--accent); color: #fff; font-weight: 600; border-radius: 6px; }
+    .flint-menu label { display: flex; align-items: center; gap: 9px; margin: 22px 0 8px; font-size: 14px; font-weight: 500; cursor: pointer; width: fit-content; }
+    .flint-menu input { margin: 0; accent-color: var(--accent); width: 18px; height: 18px; }
+    .flint-menu .fm-row { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; border-bottom: 1px solid #dcc8b3; padding: 20px 0; }
+    .flint-menu .fm-row strong { flex: 1 1 180px; font: 500 clamp(23px, 3vw, 30px)/1.2 Georgia, serif; }
+    .flint-menu .fm-row > span { font-variant-numeric: tabular-nums; }
+    .flint-menu .fm-row > :last-child { text-align: right; font-size: 15px; width: 140px; color: var(--accent); font-weight: 600; }
+    .flint-menu .fm-row > span:last-child { color: #745a47; font-weight: 400; }
+    @container (max-width: 490px) {
+      .flint-menu .fm-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+      .flint-menu .fm-row > :last-child { text-align: left; grid-column: 1 / -1; width: fit-content; }
+    }
+    .flint-menu :is(a,button):hover { text-decoration: underline; }
+    .flint-menu :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .flint-menu p { margin: 18px 0 0; font-size: 14px; color: #71523c; }
+  </style>
+  <template>
+    <svg viewBox="0 0 116 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
+      <path d="M9 70C1 41 29 25 57 25s56 16 50 45Q104 82 58 82T9 70Z" fill="#f6c174" />
+      <path d="M20 58c14-8 29-11 37-25M41 63c14-9 28-15 37-25M64 63c11-5 23-13 28-17M16 68q40 10 84 0" />
+      <path d="M32 18l-4-8m29 4V4m25 14 5-9M24 90q34 6 68 0" />
+    </svg>
+  </template>
+  <div class="fm-content" aria-live="polite">Loading shop…</div>
+  <script>
+  (() => {
+    // Enter a public Flint sandbox Shop ID here. Leave it empty for the local preview.
+    const shopId = ""
+    const root = document.querySelector("#flint-menu .fm-content")
+    const demo = shopId === ""
+    const sample = {
+      name: "Flour & Salt",
+      items: [
+        { name: "Country sourdough", price: "$8.00" },
+        { name: "Cardamom bun", price: "$4.50", soldOut: true },
+        { name: "Rosemary focaccia", price: "$12.00" },
+        { name: "Gift card", price: "$10.00" }
+      ]
+    }
+
+    async function readShop() {
+      if (!/^shop_[0-9A-HJKMNP-TV-Z]{26}$/.test(shopId)) throw new Error()
+      const response = await fetch("https://api.withflintpay.com/v1/shops/" + shopId + "/public", {
+        cache: "no-store", credentials: "omit", redirect: "error", signal: AbortSignal.timeout(15000)
+      })
+      if (!response.ok || response.headers.get("Flint-Mode") !== "test") throw new Error()
+      const { data: { shop, listings } } = await response.json()
+      if (shop.status !== "active" || shop.shop_id !== shopId ||
+          shop.url !== "https://checkout.withflintpay.com/shop/" + shopId ||
+          typeof shop.name !== "string" || !Array.isArray(listings)) throw new Error()
+      if (shop.currency !== "USD" && !(shop.currency === null && listings.length === 0)) throw new Error()
+
+      // Keep only display fields. Never save the public response or its checkout context.
+      const items = listings.map(item => {
+        const { shop_listing_id: id, name, is_sold_out: soldOut, price_range: range } = item
+        const min = range.min_unit_price_money
+        const max = range.max_unit_price_money
+        if (typeof id !== "string" || !/^shl_[0-9A-HJKMNP-TV-Z]{26}$/.test(id) ||
+            typeof name !== "string" || !name.trim() || typeof soldOut !== "boolean" ||
+            item.sale_price_range || min.currency !== "USD" || max.currency !== "USD" ||
+            !Number.isSafeInteger(min.amount) || min.amount < 0 || min.amount !== max.amount)
+          throw new Error()
+        return {
+          id, name, soldOut, backorder: item.inventory_availability?.status === "backorder",
+          price: (min.amount / 100).toLocaleString("en-US", { style: "currency", currency: "USD" })
+        }
+      })
+      return { name: shop.name, url: shop.url, items }
+    }
+
+    function element(tag, text) {
+      const el = document.createElement(tag)
+      if (text) el.textContent = text
+      return el
+    }
+
+    function render(shop) {
+      if (!shop.items.length) {
+        root.textContent = "No products available. Check back later."
+        return
+      }
+      const dialog = element("dialog")
+      dialog.setAttribute("aria-label", "Link preview")
+      const note = element("div")
+      const close = element("button", "Close")
+      close.type = "button"
+      close.onclick = () => dialog.close()
+      dialog.append(note, close)
+      function link(label, path, name) {
+        const action = element(demo ? "button" : "a", label)
+        if (demo) {
+          action.type = "button"
+          action.onclick = () => {
+            note.textContent = name
+              ? name + " opens its own Flint product page in a sandbox. This preview stays local."
+              : "View cart opens the hosted Flint cart in a sandbox. This preview stays local."
+            dialog.showModal()
+          }
+        } else {
+          action.href = shop.url + path
+          action.target = "_top"
+        }
+        if (name) action.setAttribute("aria-label", label + " for " + name)
+        return action
+      }
+
+      const banner = element("div")
+      banner.className = "fm-banner"
+      const title = element("div")
+      title.append(element("small", demo ? "Local preview" : "Test shop"), element("h2", shop.name))
+      if (demo) banner.append(root.parentElement.querySelector("template").content.cloneNode(true))
+      banner.append(title, link("View cart", "/cart"))
+
+      const filter = element("label")
+      const checkbox = element("input")
+      checkbox.type = "checkbox"
+      filter.append(checkbox, "Hide sold-out items")
+      const list = element("div")
+      function showItems() {
+        const rows = shop.items.filter(item => !checkbox.checked || !item.soldOut).map(item => {
+          const row = element("div")
+          row.className = "fm-row"
+          const action = item.soldOut ? element("span", "Sold out") :
+            link(item.backorder ? "View backorder" : "View product ↗", "/p/" + item.id, item.name)
+          row.append(element("strong", item.name), element("span", item.price), action)
+          return row
+        })
+        list.replaceChildren(...rows)
+        if (!rows.length) list.textContent = "Everything is sold out. Clear the filter to see the menu."
+      }
+      checkbox.onchange = showItems
+      showItems()
+      root.replaceChildren(banner, filter, list)
+      if (demo) root.append(element("p", "Preview a link or hide sold-out items. No orders are created."), dialog)
+    }
+
+    async function load() {
+      root.textContent = "Loading shop…"
+      try {
+        render(demo ? sample : await readShop())
+      } catch {
+        const error = element("div", "Couldn't load the test shop. Check the connection, shop ID and USD prices. ")
+        error.role = "alert"
+        const retry = element("button", "Try again")
+        retry.type = "button"
+        retry.onclick = load
+        error.append(retry)
+        root.replaceChildren(error)
+      }
+    }
+    load()
+  })()
+  </script>
+</section>

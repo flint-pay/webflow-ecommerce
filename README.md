@@ -35,7 +35,7 @@ Open [the local menu](http://127.0.0.1:4174). Restart the command after editing 
 
 The embed [reads the public shop](https://developers.withflintpay.com/docs/guides/shops#read-the-shop) on load. It reserves no inventory. Flint checks stock again at checkout and handles product options, shipping and gift cards. A missing or live `Flint-Mode` header, inactive shop, unexpected checkout address, variable price or sale price hides all shop links. Check your shop settings and select **Try again**.
 
-Only test shops on `checkout.withflintpay.com` are supported. Before your first live Flint payment, you can [connect an eligible US Stripe account](https://developers.withflintpay.com/docs/guides/migrating-from-stripe#keep-your-stripe-account). [Flint fees](https://withflintpay.com/pricing#own-stripe) apply in addition to Stripe fees. Review [going live](https://developers.withflintpay.com/docs/guides/going-live) separately.
+Only test shops are supported. Before your first live Flint payment, you can [connect an eligible US Stripe account](https://developers.withflintpay.com/docs/guides/migrating-from-stripe#keep-your-stripe-account). [Flint fees](https://withflintpay.com/pricing#own-stripe) apply in addition to Stripe fees. Review [going live](https://developers.withflintpay.com/docs/guides/going-live) separately.
 
 ## Check your changes
 

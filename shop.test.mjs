@@ -7,6 +7,7 @@ import { preview } from "./preview.mjs"
 // Synthetic IDs and in-memory responses only. Every browser request is intercepted.
 const shopId = "shop_" + "0".repeat(26)
 const shopUrl = "https://checkout.withflintpay.com/shop/" + shopId
+const namedUrl = "https://checkout.withflintpay.com/shop/moonrise-bakery"
 const endpoint = "https://api.withflintpay.com/v1/shops/" + shopId + "/public"
 const origin = "http://store.test"
 const shop = { shop_id: shopId, name: "Sample shop", status: "active", currency: "USD", url: shopUrl }
@@ -116,6 +117,18 @@ test("reloading removes a sold-out link and keeps names as text", async t => {
   assert.equal(await page.locator('a[href$="' + mug.shop_listing_id + '"]').count(), 0)
 })
 
+test("links use the shop's own address, by ID or by name, on any https hostname", async t => {
+  const urls = [namedUrl, "https://shop.example.com/shop/moonrise-bakery", "https://shop.example.com/shop/" + shopId]
+  const { page } = await open(t, n => ({ data: { shop: { ...shop, url: urls[n] }, listings } }))
+  for (const [n, url] of urls.entries()) {
+    if (n > 0) await page.reload()
+    await page.getByText("Travel mug", { exact: true }).waitFor()
+    assert.deepEqual(await page.locator("a").evaluateAll(nodes => nodes.map(a => a.href)), [
+      url + "/cart", url + "/p/" + mug.shop_listing_id, url + "/p/" + gift.shop_listing_id,
+    ])
+  }
+})
+
 test("an empty shop offers no links", async t => {
   const { page } = await open(t, () => ({ data: { shop: { ...shop, currency: null }, listings: [] } }))
   await page.getByText(/No products available/).waitFor()
@@ -130,6 +143,12 @@ test("each rejected response hides all links and retry can recover", async t => 
     { data: { shop: { ...shop, currency: null }, listings } },
     { data: { shop: { ...shop, shop_id: "another" }, listings } },
     { data: { shop: { ...shop, url: "https://example.invalid" }, listings } },
+    { data: { shop: { ...shop, shop_id: "another", url: namedUrl }, listings } },
+    ...[
+      namedUrl + "/cart", namedUrl + "/", namedUrl + "?a=1", namedUrl + "#a", namedUrl.replace("https:", "http:"),
+      namedUrl.replace(".com/", ".com:8443/"), namedUrl.replace("https://", "https://user@"),
+      namedUrl.replace("moonrise-bakery", "ab"), namedUrl.replace("moonrise-bakery", "Moonrise"), shopUrl.replace(/0$/, "1"),
+    ].map(url => ({ data: { shop: { ...shop, url }, listings } })),
     { data: { shop, listings: [{ ...mug, shop_listing_id: "../other" }] } },
     { data: { shop, listings: [{ ...mug, sale_price_range: mug.price_range }] } },
     { data: { shop, listings: [{ ...mug, is_sold_out: undefined }] } },
